@@ -8,7 +8,7 @@ export const MESSAGE = Object.freeze({
 
 const SHELL_PREFIX = 'ai-learning-shell:';
 const COURSE_PREFIX = 'ai-learning-course:';
-export const LEARNING_DOCUMENT_VERSION='2026-10-14-1';
+export const LEARNING_DOCUMENT_VERSION='2026-11-30-1';
 export function prepareLearningDocument({storage,version,hadController}) {
   try {
     const previous=storage.getItem('ai-learning-document');
@@ -164,9 +164,21 @@ async function cacheIsComplete(cache, assets) {
   return matches.every(Boolean);
 }
 
+export async function hasSavedCourse(cachesApi, courseId, manifestUrl) {
+  const url = new URL(manifestUrl);
+  const prefix = courseCacheName(courseId, '');
+  for (const name of (await cachesApi.keys()).filter((key) => key.startsWith(prefix))) {
+    const cache = await cachesApi.open(name);
+    const response = await cache.match(url.href);
+    if (!response) continue;
+    const manifest = validateManifest(await response.json(), url.origin);
+    if (name === courseCacheName(courseId, manifest.version) && await cacheIsComplete(cache, manifest.assets)) return true;
+  }
+  return false;
+}
+
 const packLocks=new WeakMap();
 export async function cacheCourse(args) {
-  if(!isNewPack(args.courseId))return cacheCourseUnlocked(args);
   let locks=packLocks.get(args.cachesApi);if(!locks){locks=new Map();packLocks.set(args.cachesApi,locks);}
   const previous=locks.get(args.courseId)??Promise.resolve();
   const task=previous.catch(()=>{}).then(()=>cacheCourseUnlocked(args));locks.set(args.courseId,task);

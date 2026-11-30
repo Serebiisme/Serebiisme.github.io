@@ -5,6 +5,7 @@ import {createServer} from 'node:http';
 import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {waitForBrowserCondition} from './from-scratch/browser-check.mjs';
+import {LEARNING_DOCUMENT_VERSION,shellCacheName} from '../learn/offline-core.mjs';
 
 const root=resolve('.'),basePath='/learn/ai-from-scratch/';
 const catalog=JSON.parse(await readFile('content/ai-from-scratch/catalog.json','utf8'));
@@ -54,12 +55,12 @@ try{
   oldFiles.set('/learn/sw.js',oldWorker);oldFiles.set('/learn/offline-core.mjs',oldCore);oldFiles.set('/learn/app.js',oldApp);oldFiles.set('/learn/courses.json',oldCourses);
   await page.goto(base+'/learn/');await page.waitForFunction(()=>document.querySelectorAll('[data-offline-status][data-state="ready"]').length===3,{},{timeout:180000});
   await page.evaluate(()=>localStorage.setItem('upgrade-fixture','preserved'));
-  oldFiles.clear();await page.evaluate(async()=>{await(await navigator.serviceWorker.getRegistration('/learn/')).update();});await waitForBrowserCondition(page,async()=>{const names=await caches.keys();return names.includes('ai-learning-shell:2026-10-14-1')&&!names.includes('ai-learning-shell:2026-10-13-4');});
+  oldFiles.clear();await page.evaluate(async()=>{await(await navigator.serviceWorker.getRegistration('/learn/')).update();});await waitForBrowserCondition(page,async(expected)=>{const names=await caches.keys();return names.includes(expected)&&!names.includes('ai-learning-shell:2026-10-13-4');},{arg:shellCacheName(LEARNING_DOCUMENT_VERSION)});
   assert.equal(await page.evaluate(()=>localStorage.getItem('upgrade-fixture')),'preserved');report.upgrade=true;
  }
  const libraryRequests=[];page.on('request',r=>libraryRequests.push(r.url()));await page.goto(base+'/learn/');await page.waitForSelector('[data-course-id="ai-from-scratch"]');
  await waitForBrowserCondition(page,async()=>{const r=await navigator.serviceWorker.getRegistration('/learn/');return r?.active?.state==='activated'&&!r.waiting&&!r.installing;},{timeout:60000});
- await page.waitForFunction(()=>sessionStorage.getItem('ai-learning-document')==='ready:2026-10-14-1',{},{timeout:90000});
+ await page.waitForFunction(version=>sessionStorage.getItem('ai-learning-document')==='ready:'+version,LEARNING_DOCUMENT_VERSION,{timeout:90000});
  assert.equal(libraryRequests.some(u=>u.includes('/ai-from-scratch/manifests/')),false,'Library never auto-downloads new packs');
  console.log(JSON.stringify({checkpoint:'library checked',upgrade:report.upgrade}));
  if(process.env.AIFS_DEBUG){console.log(JSON.stringify(await page.evaluate(async()=>{const r=await navigator.serviceWorker.getRegistration('/learn/');return {active:r.active?.state,waiting:r.waiting?.state,controller:navigator.serviceWorker.controller?.state,same:r.active===navigator.serviceWorker.controller};})));for(const worker of context.serviceWorkers())console.log('WORKER',await worker.evaluate(async()=>{self.__trace=[];self.addEventListener('fetch',e=>self.__trace.push(e.request.url));return {keys:await caches.keys()};}).catch(e=>e.message));}

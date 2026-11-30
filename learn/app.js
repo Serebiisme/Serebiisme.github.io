@@ -1,4 +1,4 @@
-import { MESSAGE, offlineStatusFromMessage,prepareLearningDocument,waitForWorkerActivation,LEARNING_DOCUMENT_VERSION } from '/learn/offline-core.mjs';
+import { MESSAGE, hasSavedCourse, offlineStatusFromMessage,prepareLearningDocument,waitForWorkerActivation,LEARNING_DOCUMENT_VERSION } from '/learn/offline-core.mjs';
 
 const grid = document.querySelector('#course-grid');
 const status = document.querySelector('#library-status');
@@ -10,6 +10,10 @@ const hadController=Boolean(navigator.serviceWorker?.controller);
 function renderCourse(course, index) {
   const fragment = template.content.cloneNode(true);
   fragment.querySelector('.course-card').dataset.courseId = course.id;
+  if (course.id === 'ai-agent-interview') {
+    fragment.querySelector('.course-kicker').textContent = 'Interview handbook / 面试手册';
+    fragment.querySelector('[data-offline-status]').textContent = '进入课程可保存全书或下载 ZIP';
+  }
   if (course.id === 'ai-engineering') {
     fragment.querySelector('.course-visual').replaceChildren(
       document.querySelector('#interview-cover-template').content.cloneNode(true),
@@ -40,7 +44,7 @@ function renderCourse(course, index) {
     `${course.id === 'ai-toolkit' ? '主题参考版本' : '固定版本'}：${course.sourceCommit.slice(0, 7)} · ${course.license}`;
   fragment.querySelector('[data-course-link]').href = course.route;
   fragment.querySelector('[data-course-license]').href =
-    `${course.route}SOURCE.md`;
+    course.id === 'ai-agent-interview' ? `${course.route}#sources` : `${course.route}SOURCE.md`;
   fragment.querySelector('[data-offline-status]').dataset.courseId = course.id;
   coursesById.set(course.id, course);
   return fragment;
@@ -129,6 +133,10 @@ async function initializeOffline(courses) {
     serviceWorkerRegistration = await navigator.serviceWorker.ready;
     if(prepareLearningDocument({storage:sessionStorage,version:LEARNING_DOCUMENT_VERSION,hadController})==='reload'){location.reload();return;}
     for (const course of courses) if(course.autoCache!==false) postCacheRequest(course);
+    const handbook = coursesById.get('ai-agent-interview');
+    if (handbook && await hasSavedCourse(caches, handbook.id, new URL(handbook.offlineManifest, location.origin)).catch(() => false)) {
+      renderOfflineStatus({ type: MESSAGE.ready, courseId: handbook.id });
+    }
   } catch (error) {
     for (const course of courses) {
       renderOfflineStatus({ type: MESSAGE.error, courseId: course.id });

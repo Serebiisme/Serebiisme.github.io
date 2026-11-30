@@ -18,7 +18,8 @@ const RUNTIME_CACHE = 'ai-learning-runtime:1';
 
 self.addEventListener('install', (event) => {
   event.waitUntil((async()=>{
-    await(await caches.open(SHELL_CACHE)).addAll(SHELL_ASSETS);
+    const shell = await caches.open(SHELL_CACHE);
+    await shell.addAll(SHELL_ASSETS.map((url) => new Request(url, { cache: 'reload' })));
     await self.skipWaiting();
   })());
 });
@@ -98,8 +99,9 @@ async function networkFirst(request) {
 
 async function courseCacheFirst(request) {
   const canonical = canonicalCourseAssetUrl(request.url);
-  const cached = new URL(request.url).pathname.startsWith('/learn/ai-toolkit/')
-    ? await matchCourseAsset({ cachesApi: caches, courseId: 'ai-toolkit', requestUrl: request.url, runtimeCacheName: RUNTIME_CACHE })
+  const courseId = new URL(request.url).pathname.split('/')[2];
+  const cached = ['ai-toolkit', 'ai-agent-interview'].includes(courseId)
+    ? await matchCourseAsset({ cachesApi: caches, courseId, requestUrl: request.url, runtimeCacheName: RUNTIME_CACHE })
     : await caches.match(canonical);
   if (cached) return cached;
   try {
@@ -144,7 +146,7 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(networkFirst(request));
     return;
   }
-  if (url.pathname.startsWith('/learn/ai-agent-book/') || url.pathname.startsWith('/learn/ai-engineering/') || url.pathname.startsWith('/learn/ai-toolkit/')) {
+  if (['ai-agent-book', 'ai-engineering', 'ai-toolkit', 'ai-agent-interview'].some((id) => url.pathname.startsWith('/learn/' + id + '/'))) {
     event.respondWith(courseCacheFirst(request));
     return;
   }
