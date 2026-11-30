@@ -13,6 +13,10 @@ const commit = '275fdf1eeb65e3b233081d3b8e74ff5d8eeb2e03';
 const repository = 'https://github.com/WeThinkIn/AIGC-Interview-Book';
 const upstream = `${repository}/blob/${commit}/`;
 const sourceDir = 'AI Agent基础';
+const practiceDir = '热门AI学习核心课程与教程';
+const practiceFile = practiceDir + '/16_AI_Agent工程实战：基础80问学习AI Agent.md';
+const practiceMarkdown = 'practice-source/practice.md';
+const examplePath = 'practice-source/examples/agent_course_assistant.py';
 const route = '/learn/ai-agent-interview/';
 const zipName = `ai-agent-interview-${commit.slice(0, 7)}.zip`;
 const title = 'AI Agent 基础 · 面试手册';
@@ -65,8 +69,11 @@ for (const file of originals.filter((path) => /^\d\d_.+\.md$/.test(path))) {
 }
 if (chapters.length !== chapterTitles.length) throw new Error('Incomplete source directory');
 const guide = await readFile(join(root, 'original/readme.md'), 'utf8');
-const pageByFile = new Map(chapters.map((c) => [c.file, c.path]));
-pageByFile.set('readme.md', 'guide.html');
+const practice = await readFile(join(root, practiceMarkdown), 'utf8');
+const pageByFile = new Map(chapters.map((c) => [sourceDir + '/' + c.file, c.path]));
+pageByFile.set(sourceDir + '/readme.md', 'guide.html');
+pageByFile.set(practiceFile, 'practice.html');
+pageByFile.set(practiceDir + '/examples/agent_course_assistant.py', examplePath);
 const illustrations = originals.filter((path) => ['.png', '.gif'].includes(extname(path)));
 
 md.renderer.rules.link_open = (tokens, index, options, env, renderer) => {
@@ -74,11 +81,12 @@ md.renderer.rules.link_open = (tokens, index, options, env, renderer) => {
   const href = token.attrGet('href');
   if (href && !href.startsWith('#') && !/^https?:\/\//i.test(href)) {
     const [encoded, fragment] = href.split('#');
-    const path = decodeURIComponent(encoded);
+    const path = posix.join(env.sourceDirectory, decodeURIComponent(encoded));
+    const original = path.startsWith(sourceDir + '/') && path.slice(sourceDir.length + 1);
     let target = pageByFile.get(path);
     if (target) target = env.prefix + target;
-    else if (originalSet.has(path)) target = env.prefix + 'original/' + encodePath(path);
-    else if (path.startsWith('../')) target = upstream + encodePath(posix.join(sourceDir, path));
+    else if (originalSet.has(original)) target = env.prefix + 'original/' + encodePath(original);
+    else if (path === practiceDir + '/README.md') target = upstream + encodePath(path);
     else throw new Error('Unresolved source link: ' + href);
     token.attrSet('href', target + (fragment ? '#' + fragment : ''));
   }
@@ -95,6 +103,9 @@ md.renderer.rules.image = (tokens, index, options, env, renderer) => {
 };
 const renderFence = md.renderer.rules.fence;
 md.renderer.rules.fence = (tokens, index, options, env, renderer) => {
+  if (env.sourceDirectory === practiceDir && tokens[index].info.trim() === 'mermaid') {
+    return '<figure class="practice-diagram"><a href="practice-flow.svg"><img src="practice-flow.svg" alt="课程预约助手架构，从请求进入运行时，经记忆与检索、模型提案和授权，到业务查询或确认后提交，再核验结果。"></a><figcaption>课程预约助手的执行流程 · 点击查看大图</figcaption></figure>\n';
+  }
   if (tokens[index].info.trim() !== 'math') return renderFence(tokens, index, options, env, renderer);
   const formula = katex.renderToString(tokens[index].content.trim(), {
     displayMode: true, output: 'mathml', throwOnError: true, trust: false,
@@ -104,11 +115,11 @@ md.renderer.rules.fence = (tokens, index, options, env, renderer) => {
 md.renderer.rules.table_open = () => '<div class="table-scroll"><table>\n';
 md.renderer.rules.table_close = () => '</table></div>\n';
 
-function renderText(text, prefix) {
+function renderText(text, prefix, sourceDirectory = sourceDir) {
   const normalized = text
     .replace(/^[ \t]*(?:<div align="center">|<\/div>)[ \t]*$/gm, '')
     .replace(/^\$\$\s*\n([\s\S]*?)^\$\$[ \t]*$/gm, (_, formula) => '~~~math\n' + formula + '~~~');
-  return md.render(normalized, { prefix });
+  return md.render(normalized, { prefix, sourceDirectory });
 }
 
 const questionTotal = chapters.reduce((sum, chapter) => sum + chapter.count, 0);
@@ -133,8 +144,7 @@ function frame({ name, prefix, portable, body, saveScript = false }) {
     <footer><span>WeThinkIn · 《三年面试五年模拟》</span>
       <span><a href="${prefix}index.html#sources">来源与版本</a> · <a href="${prefix}LICENSE.txt">GPLv3</a></span>
     </footer>
-  </div>
-  ${saveScript && !portable ? '<script type="module" src="save.js"></script>' : ''}
+  </div>${saveScript && !portable ? '\n  <script type="module" src="save.js"></script>' : ''}
 </body>
 </html>\n`;
 }
@@ -158,17 +168,17 @@ function album(portable, zipBytes) {
       <div><p class="byline">WeThinkIn · 三年面试五年模拟</p>
         <h1>AI Agent 基础<br><em>面试手册</em></h1>
         <p class="lede">从一次工具调用，到能检索、协作和接受评测的 Agent 系统。按专题复习原书的中文面试问答。</p>
-        <div class="intro-links"><a class="primary button" href="${chapters[0].path}">从第一章开始 →</a><a href="guide.html">原版导读</a></div>
+        <div class="intro-links"><a class="primary button" href="${chapters[0].path}">从第一章开始 →</a><a class="button" href="practice.html">基础 80 问实战 →</a><a href="guide.html">原版导读</a></div>
       </div>
       <aside class="fact-sheet" aria-label="收录内容"><p>面试问题</p><strong>${questionTotal}</strong>
-        <div><span>${chapters.length} 章</span><span>${illustrations.length} 幅配图</span></div></aside>
+        <div><span>${chapters.length} 章</span><span>12 节实战</span></div></aside>
     </section>
     ${saveActions}
     <section id="chapters"><h2 class="section-title">章节目录</h2><ol class="catalog">${chapterLinks}</ol></section>
     <details class="supplement"><summary>补充插图 <span>${extras.length} 幅</span></summary><div class="gallery">${figures}</div></details>
     <section id="sources" class="sources"><h2>来源与版本</h2>
       <p>本专辑收录 WeThinkIn《AIGC-Interview-Book》的「AI Agent基础」目录，固定于 <a href="${repository}/tree/${commit}/${encodePath(sourceDir)}">${commit.slice(0, 7)} ↗</a>。
-      正文、插图和 Markdown 原稿随离线版提供。配套 80 问实战与文末外部参考资料需联网访问。</p>
+      正文、插图、基础 80 问实战及配套代码随离线版提供。外部参考资料需联网访问。</p>
       <a href="SOURCE.md">整理说明</a> · <a href="original/readme.md">目录原稿</a> · <a href="LICENSE.txt">许可证全文</a>
     </section>` });
 }
@@ -198,10 +208,42 @@ function chapterPage(chapter, index, portable) {
     </div>` });
 }
 
+function practicePage(portable) {
+  const body = practice.slice(practice.indexOf('\n') + 1)
+    .replaceAll('[返回课程总览]', '[上游课程总览（联网）]')
+    .replace('从仓库根目录执行：', '从离线包解压后的目录执行（Python 3.10+）：')
+    .replace('"' + practiceDir + '/examples/agent_course_assistant.py"', examplePath);
+  const env = { prefix: '', sourceDirectory: practiceDir };
+  const tokens = md.parse(body, env);
+  const contents = [];
+  for (let index = 0; index < tokens.length; index++) {
+    const token = tokens[index];
+    if (token.type !== 'heading_open' || token.tag !== 'h2') continue;
+    const name = tokens[index + 1].content;
+    const lesson = /^第 (\d+) 课：/.exec(name);
+    const id = lesson ? 'lesson-' + lesson[1] : name.startsWith('80 问') ? 'questions' : '';
+    if (!id) continue;
+    token.attrSet('id', id);
+    contents.push(`<li><a href="#${id}">${escape(name)}</a></li>`);
+  }
+  return frame({ name: '基础 80 问实战', prefix: '', portable, body: `
+    <header class="chapter-head">
+      <p class="byline"><a href="index.html">AI Agent 基础 · 面试手册</a> / 配套实战</p>
+      <h1>基础 80 问实战</h1>
+      <p class="chapter-meta">WeThinkIn · 12 节实验 · <a href="${practiceMarkdown}">Markdown 原稿</a></p>
+      <div class="intro-links practice-actions"><a class="primary button" href="#lesson-1">开始第 1 课</a><a class="button" href="#questions">跳至 80 问索引</a></div>
+    </header>
+    <div class="reading-grid">
+      <aside class="toc-panel"><details open><summary>实战目录</summary><ul>${contents.join('\n')}</ul></details></aside>
+      <article class="prose">${md.renderer.render(tokens, md.options, env)}</article>
+    </div>` });
+}
+
 function pages(portable, zipBytes = 0) {
   const guideBody = guide.slice(guide.indexOf('\n') + 1).replace(/^- :[a-z_]+: /gm, '- ');
   return new Map([
     ['index.html', album(portable, zipBytes)],
+    ['practice.html', practicePage(portable)],
     ['guide.html', frame({ name: '原版导读', prefix: '', portable, body: `<div class="chapter-head">
       <p class="byline">WeThinkIn · AI Agent 基础</p><h1>原版导读</h1></div>
       <article class="prose guide">${renderText(guideBody, '')}</article>` })],
@@ -211,7 +253,7 @@ function pages(portable, zipBytes = 0) {
 
 // The portable edition has only relative reading links and no script or service worker.
 const entries = {};
-for (const file of ['reader.css', 'LICENSE.txt', 'SOURCE.md', ...originals.map((path) => 'original/' + path)]) {
+for (const file of ['reader.css', 'LICENSE.txt', 'SOURCE.md', 'practice-flow.svg', practiceMarkdown, examplePath, ...originals.map((path) => 'original/' + path)]) {
   entries[file] = new Uint8Array(await readFile(join(root, file)));
 }
 for (const [path, html] of pages(true)) entries[path] = strToU8(html);

@@ -8,7 +8,7 @@ export const MESSAGE = Object.freeze({
 
 const SHELL_PREFIX = 'ai-learning-shell:';
 const COURSE_PREFIX = 'ai-learning-course:';
-export const LEARNING_DOCUMENT_VERSION='2026-11-30-1';
+export const LEARNING_DOCUMENT_VERSION='2026-11-30-2';
 export function prepareLearningDocument({storage,version,hadController}) {
   try {
     const previous=storage.getItem('ai-learning-document');

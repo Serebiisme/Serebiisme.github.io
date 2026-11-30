@@ -12,6 +12,8 @@ const prefix = '/learn/ai-agent-interview/';
 const commit = '275fdf1eeb65e3b233081d3b8e74ff5d8eeb2e03';
 const sourceTree = 'c03fe67eeefc55651f63dec66775b3fd0009f71d';
 const zipName = 'ai-agent-interview-275fdf1.zip';
+const practiceMarkdown = 'practice-source/practice.md';
+const practiceExample = 'practice-source/examples/agent_course_assistant.py';
 
 function gitHash(type, data) {
   return createHash('sha1').update(`${type} ${data.length}\0`).update(data).digest();
@@ -62,8 +64,38 @@ test('all original question anchors and source files survive both offline editio
     }
   }
   assert.equal(questions, 283);
-  assert.equal(Object.keys(archive).filter((name) => name.endsWith('.html')).length, 12);
+  assert.equal(Object.keys(archive).filter((name) => name.endsWith('.html')).length, 13);
   for (const [name, bytes] of Object.entries(archive).filter(([name]) => name.endsWith('.html'))) {
     assert.doesNotMatch(new TextDecoder().decode(bytes), /<script\b|(?:href|src)="\/|href="[^"]+\.zip"/, name);
+  }
+});
+
+test('all 80 numbered practice answers reach the original chapter anchor in both editions', async () => {
+  const archive = unzipSync(await readFile(join(root, zipName)));
+  const markdown = await readFile(join(root, practiceMarkdown));
+  const example = await readFile(join(root, practiceExample));
+  assert.equal(gitHash('blob', markdown).toString('hex'), '705bc710c636eee210e19ce78ed7fa97605835da');
+  assert.equal(gitHash('blob', example).toString('hex'), '115b6f0de4ab6a0e2666d9b07c908ed04938437d');
+  for (const path of [practiceMarkdown, practiceExample, 'practice-flow.svg']) {
+    assert.deepEqual(Buffer.from(archive[path]), await readFile(join(root, path)));
+  }
+
+  const expected = [...markdown.toString().matchAll(/^\| (\d+) \| \[.+?\]\(\.\.\/AI%20Agent基础\/(\d\d)_[^#]+#(q-\d+)\) \|$/gm)]
+    .map(([, number, chapter, anchor]) => [Number(number), `chapters/${chapter}.html`, anchor]);
+  assert.deepEqual(expected.map(([number]) => number), Array.from({length: 80}, (_, i) => i + 1));
+  const chapterPaths = [...new Set(expected.map(([, path]) => path))];
+  const decode = (path) => new TextDecoder().decode(archive[path]);
+  for (const read of [(path) => readFile(join(root, path), 'utf8'), decode]) {
+    const html = await read('practice.html');
+    const actual = [...html.matchAll(/<td>(\d+)<\/td>\n<td><a href="(chapters\/\d\d\.html)#(q-\d+)"/g)]
+      .map(([, number, chapter, anchor]) => [Number(number), chapter, anchor]);
+    assert.deepEqual(actual, expected);
+    assert.deepEqual([...html.matchAll(/<h2 id="lesson-(\d+)">/g)].map(([, n]) => Number(n)),
+      Array.from({length: 12}, (_, i) => i + 1));
+    const chapters = new Map(await Promise.all(chapterPaths.map(async (path) => [path, await read(path)])));
+    for (const [, path, anchor] of expected) assert.ok(chapters.get(path).includes(`id="${anchor}"`), path + '#' + anchor);
+    assert.match(await read('index.html'), /href="practice.html"/);
+    assert.match(await read('guide.html'), /href="practice.html"/);
+    assert.match(await read('chapters/10.html'), /href="\.\.\/practice.html"/);
   }
 });

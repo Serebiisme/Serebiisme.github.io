@@ -97,21 +97,32 @@ async function networkFirst(request) {
   }
 }
 
-async function courseCacheFirst(request) {
+async function courseResponse(request) {
+  const { pathname } = new URL(request.url);
   const canonical = canonicalCourseAssetUrl(request.url);
-  const courseId = new URL(request.url).pathname.split('/')[2];
-  const cached = ['ai-toolkit', 'ai-agent-interview'].includes(courseId)
-    ? await matchCourseAsset({ cachesApi: caches, courseId, requestUrl: request.url, runtimeCacheName: RUNTIME_CACHE })
-    : await caches.match(canonical);
-  if (cached) return cached;
+  const courseId = pathname.split('/')[2];
+  const fromCache = () => ['ai-toolkit', 'ai-agent-interview'].includes(courseId)
+    ? matchCourseAsset({ cachesApi: caches, courseId, requestUrl: request.url, runtimeCacheName: RUNTIME_CACHE })
+    : caches.match(canonical);
+  // Let an existing offline copy pick up new reading links and downloads while online.
+  const preferNetwork = courseId === 'ai-agent-interview' &&
+    (request.mode === 'navigate' || pathname.endsWith('.zip'));
+  if (!preferNetwork) {
+    const cached = await fromCache();
+    if (cached) return cached;
+  }
   try {
-    const response = await fetch(request);
+    const response = await fetch(request, preferNetwork ? { cache: 'no-cache' } : undefined);
     if (response.ok) {
       const cache = await caches.open(RUNTIME_CACHE);
       await cache.put(canonical, response.clone());
     }
     return response;
   } catch {
+    if (preferNetwork) {
+      const cached = await fromCache();
+      if (cached) return cached;
+    }
     if (request.mode === 'navigate') {
       return await caches.match('/learn/offline.html');
     }
@@ -147,7 +158,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
   if (['ai-agent-book', 'ai-engineering', 'ai-toolkit', 'ai-agent-interview'].some((id) => url.pathname.startsWith('/learn/' + id + '/'))) {
-    event.respondWith(courseCacheFirst(request));
+    event.respondWith(courseResponse(request));
     return;
   }
   event.respondWith(networkFirst(request));

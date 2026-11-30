@@ -14,9 +14,11 @@ Serebii Labs 于 2026-11-30 整理。original/ 原样保留指定目录的 29 �
 
 阅读版将正文转换为 HTML，保留题目锚点；重排章节目录，将跨章链接指向本地页面，用 MathML 排印公式，将 11 幅未嵌入正文的图集中展示。正文引用的另 6 幅图仍在原位。[构建脚本](https://github.com/Serebiisme/Serebiisme.github.io/blob/master/scripts/build-agent-interview.mjs)可从随附原稿重建网页和阅读包。
 
+同一提交的[《AI Agent 工程实战：基础80问学习AI Agent》](https://github.com/WeThinkIn/AIGC-Interview-Book/blob/275fdf1eeb65e3b233081d3b8e74ff5d8eeb2e03/%E7%83%AD%E9%97%A8AI%E5%AD%A6%E4%B9%A0%E6%A0%B8%E5%BF%83%E8%AF%BE%E7%A8%8B%E4%B8%8E%E6%95%99%E7%A8%8B/16_AI_Agent%E5%B7%A5%E7%A8%8B%E5%AE%9E%E6%88%98%EF%BC%9A%E5%9F%BA%E7%A1%8080%E9%97%AE%E5%AD%A6%E4%B9%A0AI%20Agent.md)和预约示例原样保存在 practice-source/。实战阅读版将 80 道题及课内引用链接指向本地答案，使用本地 SVG 展示原流程图，并调整 Python 示例的运行路径以匹配离线包目录。
+
 ## 两种离线用法
 
-- 在课程首页选择「保存到此浏览器」，等到提示「已可离线阅读」再断网。在同一浏览器中可重新打开专辑和所有章节。
+- 在课程首页选择「保存到此浏览器」；已保存旧版时选择「检查离线版更新」。等到提示「已可离线阅读」后，可在同一浏览器断网重开专辑、全部章节和 12 节实战。
 - 下载 ZIP 并完整解压，然后双击 index.html。目录、正文、配图、公式、原稿与许可证都可直接读取，无需服务器。
 
-目录以外的原仓库配套 80 问实战、外部论文和工具文档保留联网链接。
+上游其他课程、外部论文和工具文档保留联网链接。
