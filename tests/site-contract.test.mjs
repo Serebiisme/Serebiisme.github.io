@@ -27,8 +27,12 @@ test('root page exposes the course library, visual notes, and prototypes', async
   assert.match(html, /<a class="card card-large" href="\/learn\/">/);
   assert.match(html, /<a class="card card-mid" href="\/notes\/">/);
   assert.match(html, /<a class="card card-small" href="\/prototypes\/">/);
-  assert.match(html, /<strong>04<\/strong>/);
+  assert.match(html, /<a class="card card-small" href="\/playground\/">/);
+  assert.match(html, /05 \/ 已发布/);
+  assert.match(html, /<strong>05<\/strong>/);
+  assert.match(html, /最新更新：按北京时间排列的灵感日志。/);
   assert.match(html, /href="\/world-clock\/"/);
+  assert.doesNotMatch(html, /aria-disabled="true"/);
 });
 
 test('prototypes shelf connects Credit Keeper simulator and flowchart', async () => {
