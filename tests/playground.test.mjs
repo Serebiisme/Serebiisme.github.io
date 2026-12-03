@@ -49,14 +49,22 @@ test("a missing or unreadable source stays an empty log", () => {
   assert.equal(log.count, 0);
 });
 
-test("the published log starts empty and the page shows that state", async () => {
-  // The public log ships with no notes. Update this assertion when a real entry is added.
-  assert.deepEqual(entries, []);
+test("the published log is the first real note, and the page can still fall back to empty", async () => {
+  assert.deepEqual(entries, [
+    {
+      date: "2026-12-03",
+      text: "想做个 Mac 桌面应用，可以悬浮在桌面，类似风铃一样，每日算一卦。",
+    },
+  ]);
+  const log = prepareLog(entries);
+  assert.equal(log.rejected.length, 0);
+  assert.equal(log.count, 1);
+  assert.equal(log.days[0].label, "2026年12月3日 · 周四");
+  assert.deepEqual(log.days[0].thoughts, [entries[0].text]);
   const html = await page();
   assert.match(html, /<title>灵感日志 · Serebii Labs<\/title>/);
   assert.match(html, /id="empty"/);
   assert.match(html, /日志还是空白的。/);
-  assert.match(html, /还没有记下的灵感。/);
   assert.match(html, /src="\.\/app\.mjs"/);
   assert.match(html, /href="\/playground\/" aria-current="page"/);
   assert.doesNotMatch(html, /<ol id="log"[\s\S]*<li/);
